@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FACILITA — プロファシリテーター育成</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0A0E1A;color:#E8EAF0;font-family:'Georgia','Hiragino Mincho ProN','Yu Mincho',serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(127,255,212,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(127,255,212,.03) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+#root{position:relative;z-index:1}
+select option{background:#1a2030;color:#E8EAF0}
+textarea{font-family:'Georgia','Hiragino Mincho ProN','Yu Mincho',serif}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-thumb{background:rgba(127,255,212,.2);border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect}=React;
+
+// ===================== QUIZ DATA =====================
+const QUIZ_BANK = [
+  // --- 基礎理論 ---
+  {
+    id: 1, category: "基礎理論", level: 1,
+    question: "ファシリテーションの語源はラテン語の「facilis」に由来する。その意味として最も適切なものはどれか？",
+    choices: ["速くする", "容易にする", "導く", "整理する"],
+    answer: 1,
+    explanation: "「facilis」は「容易な・簡単な」を意味するラテン語。ファシリテーションとは、参加者が自ら考え動けるよう「容易にする＝促進する」こと。リーダーが答えを与えるのではなく、プロセスを整えることがファシリテーターの本質です。"
+  },
+  {
+    id: 2, category: "基礎理論", level: 1,
+    question: "ファシリテーターの主な役割として最も適切なものはどれか？",
+    choices: ["会議の議事録を作成する", "最善の答えを提示する", "グループのプロセスを支援する", "参加者の意見を評価する"],
+    answer: 2,
+    explanation: "ファシリテーターは「内容の専門家」ではなく「プロセスの専門家」です。何を決めるかではなく、どのように議論・協働するかに責任を持ちます。中立性を保ちながらグループのダイナミクスを整えることが核心です。"
+  },
+  {
+    id: 3, category: "基礎理論", level: 2,
+    question: "タックマンモデルにおける集団発達の第2段階「ストーミング」で最も起きやすいことはどれか？",
+    choices: ["メンバー同士が仲良くなる", "役割と規範が確立される", "意見の対立や摩擦が生じる", "高い生産性を発揮する"],
+    answer: 2,
+    explanation: "タックマンモデルは①フォーミング→②ストーミング→③ノーミング→④パフォーミングの順に発達します。ストーミングでは価値観・意見の違いが表面化し対立が生まれますが、これは健全な成長の証。ファシリテーターはこの葛藤を安全に通過させる役割を担います。"
+  },
+  {
+    id: 4, category: "基礎理論", level: 2,
+    question: "心理的安全性（エイミー・エドモンドソン）が高い場の特徴として最も適切なものはどれか？",
+    choices: ["全員が同じ意見を持つ", "失敗やリスクを話せる雰囲気がある", "リーダーが常に明確な指示を出す", "議論を避けて協調が保たれる"],
+    answer: 1,
+    explanation: "心理的安全性とは「このグループで発言しても罰せられない」という集合的な確信のこと。エドモンドソンの研究では、高パフォーマンスのチームほど失敗や懸念を率直に話せる環境があることが示されています。ファシリテーターはこの土台をつくる役割を持ちます。"
+  },
+  {
+    id: 5, category: "基礎理論", level: 3,
+    question: "「U理論」（オットー・シャーマー）においてファシリテーターが支援する最も深い変容の段階はどれか？",
+    choices: ["ダウンローディング（過去の繰り返し）", "オープンマインド（事実を見る）", "オープンハート（つながりを感じる）", "プレゼンシング（源から創る）"],
+    answer: 3,
+    explanation: "U理論のプレゼンシングは、過去のパターンを手放し（レッティングゴー）、最高の可能性（源）からつながること（レッティングカム）。ファシリテーターはこの深い変容の場を整えることで、参加者がまだ見たことのない未来を共に創れるよう支援します。"
+  },
+
+  // --- 傾聴・質問技術 ---
+  {
+    id: 6, category: "傾聴・質問技術", level: 1,
+    question: "アクティブリスニング（積極的傾聴）において、最も重要な姿勢はどれか？",
+    choices: ["相手の話を要約して返す", "次の質問を考えながら聞く", "判断を保留して全身で聞く", "相手の感情に同情する"],
+    answer: 2,
+    explanation: "積極的傾聴の核心は「判断・評価を保留し、相手の世界に入り込む」こと。要約やパラフレーズは技法ですが、前提となる姿勢は「ジャッジメントフリーな全身傾聴」です。次の質問を考えながら聞くのは最も避けるべき状態です。"
+  },
+  {
+    id: 7, category: "傾聴・質問技術", level: 1,
+    question: "「なぜうまくいかなかったのですか？」という質問は、どのタイプの問いか？",
+    choices: ["オープンクエスチョン", "クローズドクエスチョン", "過去志向の問い", "未来志向の問い"],
+    answer: 2,
+    explanation: "「なぜ〜か？」は一見オープンに見えますが、原因追及型の「過去志向の問い」です。防衛反応を引き起こしやすい。ファシリテーションでは「どうすればうまくいくか？」という未来・可能性志向の問いに転換することが重要です。"
+  },
+  {
+    id: 8, category: "傾聴・質問技術", level: 2,
+    question: "コーチングにおける「パワフルな質問」の特徴として最も適切なものはどれか？",
+    choices: ["答えがYes/Noで返せる", "相手の思考を広げ深める", "ファシリテーターが答えを知っている", "短時間で答えが出る"],
+    answer: 1,
+    explanation: "パワフルな質問とは「相手がこれまで考えたことのない角度から思考を促す問い」です。「あなたにとって本当に大切にしたいものは？」「10年後から今を見たらどう見えますか？」などが典型。答えが出ないくらい深い問いが、最も強力な変容を生み出します。"
+  },
+  {
+    id: 9, category: "傾聴・質問技術", level: 2,
+    question: "「沈黙」をファシリテーションで活かす方法として最も適切なものはどれか？",
+    choices: ["沈黙が生じたらすぐ次の質問をする", "誰かを指名して発言を促す", "沈黙を思考の時間として大切に守る", "違うトピックに切り替える"],
+    answer: 2,
+    explanation: "沈黙は「空白」ではなく「思考の営み」です。特に深い問いの後の沈黙は、参加者が内面と対話している大切な時間。ファシリテーターが沈黙を恐れず守れることは上級スキル。「今の沈黙の中で何が起きていますか？」と聞くことで、場の深みが増します。"
+  },
+  {
+    id: 10, category: "傾聴・質問技術", level: 2,
+    question: "パラフレーズ（言い換え）の目的として最も適切なものはどれか？",
+    choices: ["相手の発言を短くまとめる", "理解を確認し相手が聴かれたと感じさせる", "自分の解釈を相手に伝える", "議論のスピードを上げる"],
+    answer: 1,
+    explanation: "パラフレーズの核心は「理解の確認」と「聴かれた感の醸成」です。「〇〇ということですね」と言い換えることで、話した側は「この人はちゃんと聴いてくれている」と感じ、より深く話せるようになります。単なる要約ではなく、関係性を深める技法です。"
+  },
+  {
+    id: 11, category: "傾聴・質問技術", level: 3,
+    question: "チェックイン（開始時の問い）として最も効果的なものはどれか？",
+    choices: ["「今日の議題についての意見をどうぞ」", "「今、どんな気持ちでここにいますか？」", "「出席者の自己紹介をお願いします」", "「この会議の目的を確認しましょう」"],
+    answer: 1,
+    explanation: "チェックインの目的は「今ここにいる」感覚を参加者が持つこと。「今の状態・気持ち」を聞くことで、参加者は頭の中をクリアにして場に入れます。議題や目的の確認はその後。「今どんな状態でここにいるか」を一言話すだけで、場の安全性と存在感が増します。"
+  },
+
+  // --- 場の設計 ---
+  {
+    id: 12, category: "場の設計", level: 1,
+    question: "ダイアログ（対話）とディスカッション（議論）の最も本質的な違いはどれか？",
+    choices: ["参加者の数の違い", "目的の違い（探求vs結論）", "時間の長さの違い", "テーマの難しさの違い"],
+    answer: 1,
+    explanation: "ダイアログは「共に探求する」対話（ボーム）。ディスカッションは「結論・合意を目指す」議論。ファシリテーターは場の目的に応じて使い分け、特に創造的な段階ではダイアログの場を意図的に作ることが重要です。"
+  },
+  {
+    id: 13, category: "場の設計", level: 2,
+    question: "ワールドカフェの基本的な設計原則として正しいものはどれか？",
+    choices: ["同じメンバーで長時間議論する", "テーブルを移動し多様な人と対話する", "専門家が結論を発表する", "一問一答で進行する"],
+    answer: 1,
+    explanation: "ワールドカフェは「知識はカフェのように生まれる」というメタファーのもと、テーブルホストを残し参加者が移動することで「知の受粉（クロスポリネーション）」を促す手法です。多様性・偶発性・非公式性が創造的な集合知を生みます。"
+  },
+  {
+    id: 14, category: "場の設計", level: 2,
+    question: "OST（オープン・スペース・テクノロジー）の「蝶々の法則」が示す考え方として正しいものはどれか？",
+    choices: ["全員が最後まで同じ場にいるべき", "必要なときに移動することが貢献になる", "リーダーの指示に従うべき", "事前に議題を決めるべき"],
+    answer: 1,
+    explanation: "OSTのハリソン・オーエンが提唱した「蝶々の法則」は、「飽きたり学びがなくなったと感じたら移動してよい」という自由の原則。強制参加より自発的な関与こそが深い学びを生むという心理学的知見に基づきます。"
+  },
+  {
+    id: 15, category: "場の設計", level: 2,
+    question: "「コンテナ（器）を作る」というファシリテーションの比喩が示すことはどれか？",
+    choices: ["会議室の物理的な準備をすること", "安全で十分なホールドの感覚を場に生み出すこと", "アジェンダを細かく設計すること", "ホワイトボードを使うこと"],
+    answer: 1,
+    explanation: "コンテナとは「何が起きても大丈夫」という場の保持力・ホールド感のこと。物理的環境、関係性の質、約束事、ファシリテーター自身の内的状態すべてがコンテナを構成します。強いコンテナがあってはじめて、人は脆弱さをさらけ出し、深い対話が生まれます。"
+  },
+  {
+    id: 16, category: "場の設計", level: 3,
+    question: "「コントラクティング（約束・契約）」をファシリテーション開始時に行う最大の理由はどれか？",
+    choices: ["法的責任を明確にするため", "目的・ルール・役割を合意し場の土台を作るため", "時間管理を効率化するため", "参加者の評価基準を示すため"],
+    answer: 1,
+    explanation: "コントラクティングとは「今日この場で何をするか・どうするか・誰が何をするか」を参加者と合意すること。これがあってはじめて参加者は「この場は安全だ」と感じ主体的に動けます。目的が曖昧なまま進む場は、後で「決定が覆る」「参加した意味がない」という問題を生みやすい。"
+  },
+
+  // --- グループダイナミクス ---
+  {
+    id: 17, category: "グループダイナミクス", level: 2,
+    question: "集団思考（グループシンク）を防ぐためにファシリテーターが取るべき最も効果的なアプローチはどれか？",
+    choices: ["強いリーダーシップで議論をまとめる", "多数決を活用する", "意図的に反対意見の役割を設ける", "全員一致を目指す"],
+    answer: 2,
+    explanation: "グループシンク（アーヴィング・ジャニス）は、調和を優先するあまり批判的思考が失われる現象。対策として「デビルズアドボケイト（悪魔の代弁者）」役を設け、意図的に反論・懐疑的視点を持ち込むことが有効です。多様な声を構造的に保障することがファシリテーターの腕の見せ所です。"
+  },
+  {
+    id: 18, category: "グループダイナミクス", level: 2,
+    question: "リンゲルマン効果（社会的手抜き）への対応として、ファシリテーターが取るべき最も効果的な行動はどれか？",
+    choices: ["参加者を叱る", "個人の責任と貢献を見える化する", "グループを大きくする", "タスクを減らす"],
+    answer: 1,
+    explanation: "リンゲルマン効果は集団が大きくなるほど個人の貢献が減る現象。「誰が・何に責任を持つか」を明示し、各自の貢献が見えるような構造（小グループ化、個人発表、記録の共有）を設計することが有効です。"
+  },
+  {
+    id: 19, category: "グループダイナミクス", level: 3,
+    question: "「エマージェンス（創発）」をファシリテーションで引き起こすために最も重要な条件はどれか？",
+    choices: ["優秀なリーダーが答えを持っている", "多様性と相互作用と十分な対話の時間", "事前に結論を用意しておく", "参加者の経験年数が均一である"],
+    answer: 1,
+    explanation: "創発とは「部分の総和を超えた新しい何かが集団から生まれること」。条件は①多様なバックグラウンドの参加者②自由な相互作用③コントロールしすぎないプロセス④十分な対話の時間。ファシリテーターは「答えを持たずに場を信頼する」勇気が必要です。"
+  },
+
+  // --- コンフリクト対応 ---
+  {
+    id: 20, category: "コンフリクト対応", level: 2,
+    question: "会議中に感情的な対立が激しくなったとき、ファシリテーターが最初に取るべき行動はどれか？",
+    choices: ["どちらが正しいか判断する", "対立している人を退席させる", "感情を承認し場を落ち着かせる", "多数決で解決する"],
+    answer: 2,
+    explanation: "感情的な対立が激化したとき、まず人の感情を承認（バリデーション）することが最優先。「○○さんの感じていることは理解できます」と伝え安全基地を回復する。その後、論点の整理や立場の背後にある「ニーズ」への探求に移ります。"
+  },
+  {
+    id: 21, category: "コンフリクト対応", level: 2,
+    question: "「ポジション（立場）」ではなく「インタレスト（利害・ニーズ）」に焦点を当てるアプローチの名称はどれか？",
+    choices: ["ハード交渉", "原則立脚型交渉（IBN）", "回避型コンフリクト対応", "妥協型コンフリクト対応"],
+    answer: 1,
+    explanation: "ハーバード流交渉術（フィッシャー＆ユーリー）の「原則立脚型交渉」。「給料を上げてほしい」というポジションの背後にある「認められたい」「生活を安定させたい」というインタレストを探ることで、創造的な解決策が生まれます。"
+  },
+  {
+    id: 22, category: "コンフリクト対応", level: 3,
+    question: "「語られていないもの（アンダーカレント）」に気づくためにファシリテーターが使うスキルはどれか？",
+    choices: ["アジェンダの厳格な管理", "非言語サインや場の雰囲気への細やかな注意", "発言量を均等にする管理", "タイムキープの徹底"],
+    answer: 1,
+    explanation: "アンダーカレントとは「言葉にされていない緊張・不満・期待」のこと。表情、声のトーン、沈黙、座り方、発言のパターンなど非言語サインに気づくことがファシリテーターの重要スキルです。「今、場に何かが流れているような気がします」と言語化することで、隠れた問題が浮上します。"
+  },
+
+  // --- 心理学的知識 ---
+  {
+    id: 23, category: "心理学的知識", level: 2,
+    question: "認知的不協和理論（フェスティンガー）がファシリテーションで示唆することとして最も適切なものはどれか？",
+    choices: ["矛盾を避けた安全な場を作る", "あえて矛盾を提示し内省を促す", "参加者の既存信念を肯定する", "結論を先に提示する"],
+    answer: 1,
+    explanation: "認知的不協和とは「持っている信念と矛盾する情報に接したときの心理的緊張」。ファシリテーターはあえて「それと反対のケースでは？」「別の見方をすると？」と問うことで内省と変容を促せます。ただし安全な場が前提。"
+  },
+  {
+    id: 24, category: "心理学的知識", level: 2,
+    question: "ジョハリの窓において、フィードバックを通じて開く窓はどれか？",
+    choices: ["開放の窓（自己も他者も知っている）", "盲点の窓（自己は知らず他者は知っている）", "隠れた窓（自己は知っており他者は知らない）", "未知の窓（誰も知らない）"],
+    answer: 1,
+    explanation: "ジョハリの窓でフィードバックが開くのは「盲点の窓」。自分では気づいていない強み・行動パターンを他者から伝えてもらうことで自己認識が広がります。ファシリテーターは安全な場でフィードバックループを設計し、参加者の盲点への気づきを促します。"
+  },
+  {
+    id: 25, category: "心理学的知識", level: 3,
+    question: "成人学習理論（アンドラゴジー、ノールズ）の特徴として正しいものはどれか？",
+    choices: ["教師中心の一方的な知識伝達", "経験を資源として活用した自己主導型学習", "年齢に応じた発達段階の教育", "記憶力を最大化するドリル学習"],
+    answer: 1,
+    explanation: "ノールズのアンドラゴジーは①自己概念（自律）②経験（豊かな資源）③学習準備（必要性）④方向付け（実生活への応用）⑤動機（内発的）が特徴。ファシリテーションは本質的にアンドラゴジー的アプローチであり、参加者の経験と内発性を最大限に活かします。"
+  },
+  {
+    id: 26, category: "心理学的知識", level: 2,
+    question: "「ナラティブ（物語）」をファシリテーションで活用する理由として最も適切なものはどれか？",
+    choices: ["時間を節約するため", "論理的な議論を回避するため", "経験を意味付け共有しやすくするため", "感情的になることを防ぐため"],
+    answer: 2,
+    explanation: "ナラティブアプローチでは、人は物語を通して経験を意味付け、他者との共感を生み出します。「あなたの経験を聞かせてください」という問いは、データや意見より深い共鳴を生みます。組織の変革においても、物語を共有することで価値観と行動変容が促されます。"
+  },
+
+  // --- ファシリテーターの自己 ---
+  {
+    id: 27, category: "ファシリテーターの自己", level: 2,
+    question: "ファシリテーターが「今、ここ」の場から外れているとき（頭の中が過去・未来に飛んでいるとき）の対処法として最も適切なものはどれか？",
+    choices: ["次の質問を早く考える", "身体感覚に意識を向けて呼吸を整える", "参加者に話してもらいその間に準備する", "記録に集中する"],
+    answer: 1,
+    explanation: "マインドフルネスの観点から、「今ここ」への回帰には身体感覚（呼吸、足の感覚）への注意が最も即効性が高い。ファシリテーターがプレゼント（現在）にいることは、場の安全感と深さに直結します。ソマティック（身体的）なアウェアネスはファシリテーターの核心的技術です。"
+  },
+  {
+    id: 28, category: "ファシリテーターの自己", level: 3,
+    question: "ファシリテーターの「中立性」について最も正確な説明はどれか？",
+    choices: ["どんな場面でも自分の意見を持たない", "プロセスには積極関与し内容には中立である", "全員の意見を等しく扱うことで意見を持たない", "感情的にならないことが中立性である"],
+    answer: 1,
+    explanation: "ファシリテーターの中立性は「内容（何を決めるか）への中立」であり、「プロセス（どう議論するか）への積極関与」は必須です。完全な中立は幻想で、ファシリテーター自身の価値観・バイアスへの自己認識（リフレクティビティ）こそが真の中立性への近道です。"
+  },
+
+  // --- 現場の実践知 ---
+  {
+    id: 29, category: "現場の実践知", level: 1,
+    question: "一人で話し続ける参加者（独演者）への対応として最も適切なものはどれか？",
+    choices: ["「もう十分です」と直接止める", "感謝して場を開く（「ありがとうございます、他の方はどうですか？」）", "無視して他の人を指名する", "別の話題に強引に切り替える"],
+    answer: 1,
+    explanation: "独演者を否定せず、発言を肯定的に受け取りつつ「他の方の声も聞きたい」と場を開く。「○○さん、ありがとうございます。その観点、他の方はいかがでしょう？」という流れが自然です。否定や無視は場の安全性を壊します。"
+  },
+  {
+    id: 30, category: "現場の実践知", level: 1,
+    question: "全員の発言を確保したいとき（特に静かな参加者がいる場合）に有効な手法はどれか？",
+    choices: ["「発言してください」と全員に圧力をかける", "ラウンドロビン（順番に一言ずつ）形式を使う", "発言が少ない人を叱る", "グループを解散する"],
+    answer: 1,
+    explanation: "ラウンドロビンは「全員が順番に一言ずつ話す」構造。これにより発言の場を平等に保障できます。「パス可」にすることで強制にならず、それでも「場に存在する」安心感を全員が持てます。特に組織の上下関係が強い場では有効です。"
+  },
+  {
+    id: 31, category: "現場の実践知", level: 2,
+    question: "議論が堂々巡りになっているとき、ファシリテーターが取るべき介入として最も効果的なものはどれか？",
+    choices: ["「時間がないので結論を出しましょう」と急かす", "「今の議論のパターンに気づいていますか？」とメタに問いかける", "ファシリテーターが自分の意見を言って決める", "休憩を取ってそのまま終わりにする"],
+    answer: 1,
+    explanation: "堂々巡りには「今起きていること（プロセス）」を参加者自身が気づけるようメタレベルで問いかけることが有効。「今の議論、どんなパターンが見えますか？」「同じ場所を回っているとしたら、何が未解決のままになっているでしょう？」という問いで、自己修正が促されます。"
+  },
+  {
+    id: 32, category: "現場の実践知", level: 2,
+    question: "「楽しかったけど何も残らない」という感想が出やすいクロージングを改善するために最も有効なことはどれか？",
+    choices: ["もっと楽しいコンテンツを増やす", "「今日の学びを明日どう使うか」を言語化する時間を作る", "時間を延長してもっと話す", "アンケートをとる"],
+    answer: 1,
+    explanation: "学びが行動に転換されるには「具体的な行動意図の宣言」が必要。クロージングで「明日、一つやること」「誰かに何を伝えるか」を言語化させることで、学びが定着しやすくなります。これは行動変容研究でも支持されている設計です。"
+  },
+  {
+    id: 33, category: "現場の実践知", level: 2,
+    question: "ファシリテーターが頑張るほど参加者が受け身になる現象が起きた場合、根本的な問題として最も考えられるものはどれか？",
+    choices: ["参加者のやる気がない", "ファシリテーターが場の主導権を持ちすぎている", "テーマが難しすぎる", "時間が短すぎる"],
+    answer: 1,
+    explanation: "ファシリテーターが問いを出し続け、まとめ、場を動かしすぎると参加者は「動かしてもらう」存在になります。これは「依存的グループダイナミクス」（ビオン）の典型。意図的に「場を参加者に戻す」（沈黙を守る、問いを投げっぱなしにする）ことで自律性が回復します。"
+  },
+  {
+    id: 34, category: "現場の実践知", level: 2,
+    question: "「決定が後で覆る」問題を防ぐために、ファシリテーターが場の最初に確認しておくべきことはどれか？",
+    choices: ["参加者の年齢と役職", "意思決定の権限者と決定プロセス", "会議の所要時間", "資料の有無"],
+    answer: 1,
+    explanation: "「この場の決定は誰がどのように承認するのか」「この場の結論は何に使われるのか」を最初にコントラクティングしておくことで、後から「聞いていない」「上が認めない」という問題を防げます。権限構造の確認はファシリテーション設計の基本です。"
+  },
+  {
+    id: 35, category: "現場の実践知", level: 1,
+    question: "「コンテント（内容）」と「プロセス（進め方）」のどちらに介入するかについて、ファシリテーターの基本的な姿勢として正しいものはどれか？",
+    choices: ["内容に積極的に介入し、プロセスは参加者に任せる", "内容には中立で、プロセスに積極的に介入する", "内容もプロセスも両方積極的に介入する", "どちらにも介入しない"],
+    answer: 1,
+    explanation: "ファシリテーターの基本ポジションは「内容への中立」＋「プロセスへの積極関与」。「何を決めるか」は参加者の領域、「どう決めるか」はファシリテーターの領域。この区別を保つことで、ファシリテーターは場の信頼を得ることができます。"
+  },
+  {
+    id: 36, category: "現場の実践知", level: 3,
+    question: "参加者から「ファシリテーターの意見も聞きたい」と言われた場合、最も適切な対応はどれか？",
+    choices: ["必ず断り、意見を言わない", "求められていることを確認し、役割を明示した上で意見を述べる", "喜んで自分の意見を全て述べる", "他の参加者の意見で代替する"],
+    answer: 1,
+    explanation: "ファシリテーターが意見を言うこと自体は問題ではありませんが、「今から一個人として意見を言います（ファシリテーター役を外れて）」と役割を明示することが重要。意見を言った後は「さて、皆さんはどうでしょう」と場を戻します。透明性が場の信頼を保ちます。"
+  },
+  {
+    id: 37, category: "現場の実践知", level: 2,
+    question: "参加者の一人が「私はこの場にいる意味がわからない」と言い出した場合、ファシリテーターとして最も適切な対応はどれか？",
+    choices: ["「そんなことはない」と否定する", "「退席していいですよ」と言う", "その不満を場に開き、他の参加者も含めて目的を確認する", "話を無視して進行する"],
+    answer: 2,
+    explanation: "一人の参加者の不満は、多くの場合他の参加者も感じている「潜在的な声」です。「大事なことを言ってくれました。改めてこの場の目的を確認しましょう」と場に開くことで、場全体のコントラクティングをやり直す機会になります。"
+  },
+  {
+    id: 38, category: "現場の実践知", level: 2,
+    question: "時間が超過して終わった後の振り返りとして、ファシリテーターが自分に問うべき最も重要なことはどれか？",
+    choices: ["「参加者が話しすぎた」と記録する", "「何がプロセスを重くしたか」を問い次回に活かす", "「次はもっと早く進める」と決意する", "「議題が多すぎた」と主催者を責める"],
+    answer: 1,
+    explanation: "時間超過の多くは「議題の重さを事前に読めなかった」「コントラクティングが不十分だった」「感情的な対立の処理に時間がかかった」など構造的な問題です。「何がプロセスを重くしたか」を分析することで、設計力が向上します。"
+  },
+  {
+    id: 39, category: "現場の実践知", level: 1,
+    question: "オンライン／ハイブリッドファシリテーションで特に意識すべきことはどれか？",
+    choices: ["対面と全く同じ進め方をする", "発言機会の構造化と接続感の醸成を意識する", "チャットは使わない", "カメラをオフにしてもらう"],
+    answer: 1,
+    explanation: "オンラインでは「誰が発言するか」が見えにくく、声の大きい人が場を支配しやすい。発言順の構造化（ラウンドロビン、チャット活用）や「今どんな気持ちですか？絵文字で教えてください」などで存在感と接続感を保つことが重要です。"
+  },
+  {
+    id: 40, category: "現場の実践知", level: 3,
+    question: "ファシリテーターとして「場で感じた自分の感情」をどう扱うべきか、最も適切な考え方はどれか？",
+    choices: ["感情は完全に無視してプロの態度を保つ", "場のシグナルとして活用しつつ、自分のものか場のものかを識別する", "感情はすべて参加者に開示する", "感情が出たら即座にセッションを止める"],
+    answer: 1,
+    explanation: "ファシリテーターが感じる感情は「場のシグナル（場が感じていることのミラー）」である場合があります。「今、私自身が何か重たいものを感じています。これは場に何かあるのかもしれません」と言語化することで、隠れたダイナミクスが浮上します。自分のものか場のものかの識別（ソーシャル・ドリーミング）が鍵です。"
+  },
+
+  // --- 実践的手法 ---
+  {
+    id: 41, category: "実践的手法", level: 1,
+    question: "付箋を使ったブレインストーミングで最も大切にすべきルールはどれか？",
+    choices: ["質を重視して少数の良いアイデアを出す", "評価・批判を一切しない（判断保留）", "発言量が多い人のアイデアを優先する", "他者のアイデアを修正しない"],
+    answer: 1,
+    explanation: "ブレインストーミングの基本ルールは①批判禁止②量を重視③他者のアイデアを組み合わせてOK④自由奔放。特に「評価・批判の保留」が最重要。評価が始まると人は安全なアイデアしか出さなくなり、創造性が止まります。"
+  },
+  {
+    id: 42, category: "実践的手法", level: 1,
+    question: "「ドット投票（多数決投票）」の限界として最も重要なものはどれか？",
+    choices: ["時間がかかる", "多数派の声しか反映されず少数意見が埋もれる", "記録が難しい", "参加者が混乱する"],
+    answer: 1,
+    explanation: "ドット投票は手軽ですが「多数派の優先」になりやすく、少数派の重要な声が埋もれる危険があります。投票後に「一番少なかった意見にも意味があるかもしれない」と問うことや、投票前に全アイデアを等しく説明する機会を作ることが補完策です。"
+  },
+  {
+    id: 43, category: "実践的手法", level: 2,
+    question: "フィッシュボウル（金魚鉢）法の特徴として最も適切なものはどれか？",
+    choices: ["全員が同時に発言する", "内側の少人数が議論し外側が観察する形式", "オンライン専用の手法", "投票で意見を集約する"],
+    answer: 1,
+    explanation: "フィッシュボウルは「内側の円（話す人）」と「外側の円（観察する人）」に分け、少人数の深い対話を他の参加者が観察する手法。大人数での深い対話を可能にし、観察者も「メタ視点」を持つ学習が生まれます。対話の質を高める有効な設計です。"
+  },
+  {
+    id: 44, category: "実践的手法", level: 2,
+    question: "「プロセスウォーク（ギャラリーウォーク）」の目的として最も適切なものはどれか？",
+    choices: ["体を動かしてリフレッシュする", "複数グループの成果を全体で共有・対話する", "発言の苦手な人を指名する", "議事録を作成する"],
+    answer: 1,
+    explanation: "ギャラリーウォークは小グループの成果を壁に貼り、参加者が歩きながら他グループの成果を見て対話する手法。全体共有を「発表→聴く」の受動的な形から「歩いて見る→対話する」能動的な形に変えることで、学びの定着と異なるグループ間の知の交流が生まれます。"
+  },
+  {
+    id: 45, category: "実践的手法", level: 3,
+    question: "「アプリシエイティブ・インクワイアリー（AI）」の4Dサイクルで最初に行うことはどれか？",
+    choices: ["Dream（理想の未来を描く）", "Design（実現のための設計）", "Discover（強みや成功経験の発見）", "Destiny（実行への宣言）"],
+    answer: 2,
+    explanation: "AIの4Dは①Discover（強みと成功の発見）②Dream（理想の未来）③Design（実現設計）④Destiny（実行）。問題でなく強みから出発することで、可能性志向の対話が生まれます。従来の「問題解決」アプローチと正反対の出発点です。"
+  },
+
+  // --- 基礎理論（追加） ---
+  {
+    id: 46, category: "基礎理論", level: 2,
+    question: "「プロセスコンサルテーション」（エドガー・シャイン）の基本的な考え方として正しいものはどれか？",
+    choices: ["専門家として答えを提供する", "クライアントが自ら問題を解決できるよう支援する", "組織の問題を外部から診断する", "最短ルートで解決策を実施する"],
+    answer: 1,
+    explanation: "シャインのプロセスコンサルテーションは「答えを持ってくる専門家」モデルではなく、「クライアント自身が問題を認識し解決できるよう支援する」モデル。これはファシリテーションの哲学と一致しており、「支援することの支援」という謙虚さが根本にあります。"
+  },
+  {
+    id: 47, category: "傾聴・質問技術", level: 2,
+    question: "「スケーリング・クエスチョン」（解決志向アプローチ）の使い方として最も適切なものはどれか？",
+    choices: ["問題の深刻さを1〜10で評価させる", "現在地と理想の差を数値化し、次の一歩を見つける", "参加者のやる気を比較する", "パフォーマンスを採点する"],
+    answer: 1,
+    explanation: "「今の状態を10点満点で言うと何点？」「何があれば1点上がる？」という問いで、現在地の認識→わずかな変化への注目→具体的行動への移行を促す技法。問題にフォーカスせず「解決の方向」を見つけるアプローチです。"
+  },
+  {
+    id: 48, category: "グループダイナミクス", level: 2,
+    question: "「ビオンの基底的仮定」のうち「依存」モードで起きることはどれか？",
+    choices: ["グループがリーダーに全依存し、自分たちで考えようとしない", "グループが外部の脅威から逃げようとする", "グループ内でカップルが形成される", "グループが創造的に協働する"],
+    answer: 0,
+    explanation: "ビオンは無意識的なグループダイナミクスとして「依存（リーダー任せ）」「闘争・逃走（攻撃か逃避）」「ペアリング（二人組への期待）」の3つの基底的仮定を示しました。ファシリテーターが頑張るほど参加者が受け身になる現象は「依存モード」の典型です。"
+  },
+  {
+    id: 49, category: "コンフリクト対応", level: 3,
+    question: "「メディエーション（調停）」とファシリテーションの最も重要な違いはどれか？",
+    choices: ["メディエーションは専門家が答えを出す", "メディエーションは当事者間の合意形成を第三者が支援する", "ファシリテーションは合意を必要としない", "どちらも同じである"],
+    answer: 1,
+    explanation: "メディエーションは特定の紛争において当事者が自主的に合意できるよう第三者（調停者）が支援する手法。ファシリテーションはより幅広い場面での対話促進です。両者に共通するのは「第三者が答えを出さない」という姿勢ですが、メディエーションはよりコンフリクト解決に特化しています。"
+  },
+  {
+    id: 50, category: "現場の実践知", level: 3,
+    question: "ファシリテーターとして「場が読めない」「自分が何をしているかわからない」という感覚に陥ったとき、最も有効な対応はどれか？",
+    choices: ["プログラム通りに強引に進める", "「今、自分に何が起きているか正直に言う」と場に開示してみる", "セッションを即座に中断する", "参加者に何かやってもらいながらひとり考える"],
+    answer: 1,
+    explanation: "「今、自分が場を見失っています。少し立ち止まって、今この場に何が必要かを皆さんと一緒に考えてもいいですか？」と正直に開示することで、場に誠実さと人間味が生まれます。ファシリテーターの「完璧な進行」より「誠実な存在」こそが深い場を作ります。"
+  },
+  {
+    id: 51, category: "実践的手法", level: 2,
+    question: "「1-2-4-All」（リベレイティング・ストラクチャーズ）の進め方として正しいものはどれか？",
+    choices: ["4人グループで一斉に話す", "個人→ペア→4人→全体の順で対話を広げる", "リーダーが1→2→4の順に指名する", "投票で代表者を選ぶ"],
+    answer: 1,
+    explanation: "1-2-4-Allは①個人で考える（1分）②ペアで共有（2分）③4人グループで深める（4分）④全体で共有という構造。これにより「大声の人が場を支配する」問題を防ぎ、全員が考えを整理してから発言できるため、多様な声が浮かびやすくなります。"
+  },
+  {
+    id: 52, category: "現場の実践知", level: 2,
+    question: "「上下関係が強い組織」でのファシリテーションで特に注意すべきことはどれか？",
+    choices: ["上司の意見を優先する", "匿名や小グループを活用し、役職に関係なく発言できる構造を作る", "下位の人には発言させない", "上司に進行を任せる"],
+    answer: 1,
+    explanation: "階層性の強い組織では「上司がいると本音が言えない」問題が起きます。付箋による匿名集約、同職位のグループ編成、「今は全員が対等な参加者として話します」というコントラクティングなど、構造で心理的安全性を保障することが重要です。"
+  },
+];
+
+// ===================== CONSTANTS =====================
+const CATEGORIES = [...new Set(QUIZ_BANK.map(q => q.category))];
+const LEVEL_LABELS = { 1: "基礎", 2: "中級", 3: "上級" };
+const STORAGE_KEY = "facilita_v2_progress";
+const JOURNAL_KEY = "facilita_v2_journal";
+
+// ===================== MAIN APP =====================
+function App() {
+  const [page, setPage] = useState("home");
+
+  return (
+    <div style={styles.root}>
+      <div style={styles.bgGrid} />
+      <Header page={page} setPage={setPage} />
+      <main style={styles.main}>
+        {page === "home" && <HomePage setPage={setPage} />}
+        {page === "quiz" && <QuizPage setPage={setPage} />}
+        {page === "journal" && <JournalPage />}
+        {page === "stats" && <StatsPage setPage={setPage} />}
+      </main>
+    </div>
+  );
+}
+
+// ===================== HEADER =====================
+function Header({ page, setPage }) {
+  const navItems = [
+    { id: "home", label: "ホーム", icon: "⬡" },
+    { id: "quiz", label: "クイズ", icon: "◈" },
+    { id: "journal", label: "実践記録", icon: "◉" },
+    { id: "stats", label: "学習状況", icon: "◎" },
+  ];
+  return (
+    <header style={styles.header}>
+      <div style={styles.headerInner}>
+        <div style={styles.logo}>
+          <span style={styles.logoIcon}>⬡</span>
+          <div>
+            <div style={styles.logoTitle}>FACILITA</div>
+            <div style={styles.logoSub}>プロファシリテーター育成</div>
+          </div>
+        </div>
+        <nav style={styles.nav}>
+          {navItems.map(item => (
+            <button
+              key={item.id}
+              style={{ ...styles.navBtn, ...(page === item.id ? styles.navBtnActive : {}) }}
+              onClick={() => setPage(item.id)}
+            >
+              <span>{item.icon}</span>
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+// ===================== HOME PAGE =====================
+function HomePage({ setPage }) {
+  const progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  const answered = Object.keys(progress).length;
+  const correct = Object.values(progress).filter(p => p.correct).length;
+  const mistakes = QUIZ_BANK.filter(q => progress[q.id] && !progress[q.id].correct);
+
+  return (
+    <div style={styles.homePage}>
+      <div style={styles.heroSection}>
+        <div style={styles.heroBadge}>Learning Path</div>
+        <h1 style={styles.heroTitle}>
+          場を創る力を、<br />
+          <span style={styles.heroAccent}>深く育てる。</span>
+        </h1>
+        <p style={styles.heroDesc}>
+          知識の習得から、実践の振り返りまで。<br />
+          ファシリテーターとしての自己を磨き続ける場。
+        </p>
+      </div>
+
+      <div style={styles.statsBar}>
+        <StatPill label="学習済み" value={`${answered}/${QUIZ_BANK.length}`} color="#7FFFD4" />
+        <StatPill label="正解率" value={answered ? `${Math.round(correct / answered * 100)}%` : "—"} color="#87CEEB" />
+        <StatPill label="要復習" value={`${mistakes.length}問`} color="#FFB347" />
+        <StatPill label="カテゴリ" value={`${CATEGORIES.length}`} color="#DDA0DD" />
+      </div>
+
+      <div style={styles.cardGrid}>
+        <ModeCard icon="◈" title="通常クイズ" desc="全カテゴリからランダム出題。間違えた問題は優先的に復習。" color="#7FFFD4" onClick={() => setPage("quiz")} badge="START" />
+        <ModeCard icon="△" title="復習モード" desc={`間違えた${mistakes.length}問に絞って集中トレーニング。`} color="#FFB347" onClick={() => setPage("quiz")} badge={`${mistakes.length}問`} disabled={mistakes.length === 0} />
+        <ModeCard icon="◉" title="実践記録" desc="問いと気づき、振り返りを記録・蓄積する実践ジャーナル。" color="#DDA0DD" onClick={() => setPage("journal")} badge="記録" />
+        <ModeCard icon="◎" title="学習状況" desc="カテゴリ別の理解度と学習の軌跡を可視化して確認。" color="#87CEEB" onClick={() => setPage("stats")} badge="確認" />
+      </div>
+
+      <div style={styles.categorySection}>
+        <h2 style={styles.sectionTitle}>LEARNING CATEGORIES</h2>
+        <div style={styles.categoryList}>
+          {CATEGORIES.map(cat => {
+            const catQs = QUIZ_BANK.filter(q => q.category === cat);
+            const done = catQs.filter(q => progress[q.id]).length;
+            const pct = Math.round(done / catQs.length * 100);
+            return (
+              <div key={cat} style={styles.categoryItem}>
+                <div style={styles.categoryInfo}>
+                  <span style={styles.categoryName}>{cat}</span>
+                  <span style={styles.categoryCount}>{done}/{catQs.length}</span>
+                </div>
+                <div style={styles.progressTrack}>
+                  <div style={{ ...styles.progressFill, width: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatPill({ label, value, color }) {
+  return (
+    <div style={styles.statPill}>
+      <div style={{ ...styles.statValue, color }}>{value}</div>
+      <div style={styles.statLabel}>{label}</div>
+    </div>
+  );
+}
+
+function ModeCard({ icon, title, desc, color, onClick, badge, disabled }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <button
+      style={{
+        ...styles.modeCard,
+        ...(hover && !disabled ? { transform: "translateY(-4px)", borderColor: color } : {}),
+        ...(disabled ? styles.modeCardDisabled : {}),
+      }}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      onClick={disabled ? undefined : onClick}
+    >
+      <div style={{ ...styles.modeIcon, color }}>{icon}</div>
+      <div style={styles.modeTitle}>{title}</div>
+      <div style={styles.modeDesc}>{desc}</div>
+      <div style={{ ...styles.modeBadge, background: color + "22", color, border: `1px solid ${color}44` }}>{badge}</div>
+    </button>
+  );
+}
+
+// ===================== QUIZ PAGE =====================
+function QuizPage({ setPage }) {
+  const [progress, setProgress] = useState(() => JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"));
+  const [queue, setQueue] = useState([]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [showResult, setShowResult] = useState(false);
+  const [sessionStats, setSessionStats] = useState({ correct: 0, total: 0 });
+  const [finished, setFinished] = useState(false);
+  const [filterCat, setFilterCat] = useState("all");
+  const [filterMode, setFilterMode] = useState("all");
+
+  useEffect(() => { buildQueue(); }, [filterCat, filterMode]);
+
+  const buildQueue = () => {
+    let pool = [...QUIZ_BANK];
+    if (filterCat !== "all") pool = pool.filter(q => q.category === filterCat);
+    if (filterMode === "mistakes") pool = pool.filter(q => progress[q.id] && !progress[q.id].correct);
+    if (filterMode === "unseen") pool = pool.filter(q => !progress[q.id]);
+    const weighted = pool.map(q => ({ q, weight: progress[q.id] ? (progress[q.id].correct ? 1 : 5) : 2 }));
+    weighted.sort((a, b) => (b.weight - a.weight) + (Math.random() - 0.5) * 2);
+    setQueue(weighted.map(w => w.q));
+    setCurrentIdx(0); setSelected(null); setShowResult(false); setFinished(false);
+    setSessionStats({ correct: 0, total: 0 });
+  };
+
+  const current = queue[currentIdx];
+
+  const handleSelect = (idx) => {
+    if (showResult) return;
+    setSelected(idx);
+    setShowResult(true);
+    const isCorrect = idx === current.answer;
+    const newProgress = {
+      ...progress,
+      [current.id]: { correct: isCorrect, attempts: (progress[current.id]?.attempts || 0) + 1, lastSeen: new Date().toISOString() }
+    };
+    setProgress(newProgress);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newProgress));
+    setSessionStats(s => ({ correct: s.correct + (isCorrect ? 1 : 0), total: s.total + 1 }));
+  };
+
+  const handleNext = () => {
+    if (currentIdx + 1 >= queue.length) setFinished(true);
+    else { setCurrentIdx(i => i + 1); setSelected(null); setShowResult(false); }
+  };
+
+  if (queue.length === 0) return (
+    <div style={styles.emptyState}>
+      <div style={styles.emptyIcon}>◈</div>
+      <div style={styles.emptyTitle}>出題できる問題がありません</div>
+      <button style={styles.primaryBtn} onClick={() => { setFilterMode("all"); setFilterCat("all"); }}>全問題に戻す</button>
+    </div>
+  );
+
+  if (finished) return <QuizFinished stats={sessionStats} onRetry={buildQueue} setPage={setPage} />;
+
+  const pct = Math.round(currentIdx / queue.length * 100);
+
+  return (
+    <div style={styles.quizPage}>
+      <div style={styles.filterRow}>
+        <select style={styles.select} value={filterCat} onChange={e => setFilterCat(e.target.value)}>
+          <option value="all">全カテゴリ</option>
+          {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select style={styles.select} value={filterMode} onChange={e => setFilterMode(e.target.value)}>
+          <option value="all">通常</option>
+          <option value="mistakes">復習（間違い）</option>
+          <option value="unseen">未学習のみ</option>
+        </select>
+        <div style={styles.sessionStat}>正解: {sessionStats.correct}/{sessionStats.total}</div>
+      </div>
+
+      <div style={styles.quizProgress}>
+        <div style={styles.quizProgressInner}>
+          <div style={{ ...styles.quizProgressFill, width: `${pct}%` }} />
+        </div>
+        <span style={styles.quizProgressLabel}>{currentIdx + 1} / {queue.length}</span>
+      </div>
+
+      <QuizCard q={current} selected={selected} showResult={showResult} onSelect={handleSelect} onNext={handleNext} isLast={currentIdx + 1 >= queue.length} progress={progress} />
+    </div>
+  );
+}
+
+function QuizCard({ q, selected, showResult, onSelect, onNext, isLast, progress }) {
+  const isCorrect = selected === q.answer;
+  const prevWrong = progress[q.id] && !progress[q.id]?.correct && progress[q.id]?.attempts > 0;
+  return (
+    <div style={styles.quizCard}>
+      <div style={styles.quizMeta}>
+        <span style={styles.quizCategory}>{q.category}</span>
+        <span style={styles.quizLevel}>{LEVEL_LABELS[q.level]}</span>
+        {prevWrong && <span style={styles.reviewBadge}>要復習</span>}
+      </div>
+      <div style={styles.quizQuestion}>{q.question}</div>
+      <div style={styles.choiceList}>
+        {q.choices.map((c, i) => {
+          let choiceStyle = styles.choice;
+          if (showResult) {
+            if (i === q.answer) choiceStyle = { ...styles.choice, ...styles.choiceCorrect };
+            else if (i === selected && i !== q.answer) choiceStyle = { ...styles.choice, ...styles.choiceWrong };
+            else choiceStyle = { ...styles.choice, ...styles.choiceDim };
+          }
+          return (
+            <button key={i} style={choiceStyle} onClick={() => onSelect(i)}>
+              <span style={styles.choiceAlpha}>{["A", "B", "C", "D"][i]}</span>
+              <span>{c}</span>
+            </button>
+          );
+        })}
+      </div>
+      {showResult && (
+        <div style={{ ...styles.resultBox, background: isCorrect ? "#7FFFD411" : "#FF6B6B11", borderColor: isCorrect ? "#7FFFD466" : "#FF6B6B66" }}>
+          <div style={{ ...styles.resultLabel, color: isCorrect ? "#7FFFD4" : "#FF6B6B" }}>
+            {isCorrect ? "✓ 正解！" : "✗ 不正解"}
+          </div>
+          <div style={styles.resultExplain}>{q.explanation}</div>
+          <button style={styles.nextBtn} onClick={onNext}>{isLast ? "セッション終了" : "次の問題 →"}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function QuizFinished({ stats, onRetry, setPage }) {
+  const pct = stats.total ? Math.round(stats.correct / stats.total * 100) : 0;
+  return (
+    <div style={styles.finishedPage}>
+      <div style={styles.finishedIcon}>{pct >= 80 ? "◎" : pct >= 60 ? "◈" : "△"}</div>
+      <div style={styles.finishedTitle}>セッション完了</div>
+      <div style={styles.finishedScore}>{pct}%</div>
+      <div style={styles.finishedSub}>{stats.correct} / {stats.total} 問正解</div>
+      <div style={styles.finishedMsg}>
+        {pct >= 80 ? "素晴らしい！この調子で上級問題にも挑戦しましょう。" : pct >= 60 ? "着実に積み上がっています。間違えた問題を復習しましょう。" : "学びはここから始まります。解説をじっくり読み返してみましょう。"}
+      </div>
+      <div style={styles.finishedBtns}>
+        <button style={styles.primaryBtn} onClick={onRetry}>もう一度</button>
+        <button style={styles.secondaryBtn} onClick={() => setPage("home")}>ホームへ</button>
+      </div>
+    </div>
+  );
+}
+
+// ===================== JOURNAL PAGE =====================
+function JournalPage() {
+  const [entries, setEntries] = useState(() => JSON.parse(localStorage.getItem(JOURNAL_KEY) || "[]"));
+  const [showForm, setShowForm] = useState(false);
+  const [viewEntry, setViewEntry] = useState(null);
+  const [form, setForm] = useState({ date: today(), context: "", question: "", insight: "", next: "", tags: "" });
+  const [search, setSearch] = useState("");
+
+  function today() { return new Date().toISOString().split("T")[0]; }
+
+  const save = () => {
+    if (!form.question.trim()) return;
+    const entry = { ...form, id: Date.now(), tags: form.tags.split(/[,、]/).map(t => t.trim()).filter(Boolean) };
+    const next = [entry, ...entries];
+    setEntries(next);
+    localStorage.setItem(JOURNAL_KEY, JSON.stringify(next));
+    setForm({ date: today(), context: "", question: "", insight: "", next: "", tags: "" });
+    setShowForm(false);
+  };
+
+  const del = (id) => {
+    const next = entries.filter(e => e.id !== id);
+    setEntries(next);
+    localStorage.setItem(JOURNAL_KEY, JSON.stringify(next));
+    setViewEntry(null);
+  };
+
+  const filtered = entries.filter(e => !search || e.question.includes(search) || e.insight.includes(search) || e.context.includes(search));
+
+  if (viewEntry) return <EntryDetail entry={viewEntry} onClose={() => setViewEntry(null)} onDelete={del} />;
+
+  return (
+    <div style={styles.journalPage}>
+      <div style={styles.journalHeader}>
+        <div>
+          <h2 style={styles.pageTitle}>実践記録ジャーナル</h2>
+          <p style={styles.pageDesc}>問い・気づき・振り返りを蓄積し、実践知を育てる</p>
+        </div>
+        <button style={styles.primaryBtn} onClick={() => setShowForm(true)}>+ 新しい記録</button>
+      </div>
+      <input style={styles.searchInput} placeholder="記録を検索..." value={search} onChange={e => setSearch(e.target.value)} />
+      {showForm && <JournalForm form={form} setForm={setForm} onSave={save} onCancel={() => setShowForm(false)} />}
+      {filtered.length === 0 ? (
+        <div style={styles.emptyState}>
+          <div style={styles.emptyIcon}>◉</div>
+          <div style={styles.emptyTitle}>記録がまだありません</div>
+          <div style={styles.emptyDesc}>実践の中で生まれた問いや気づきを記録しましょう</div>
+        </div>
+      ) : (
+        <div style={styles.entryList}>
+          {filtered.map(entry => <EntryCard key={entry.id} entry={entry} onClick={() => setViewEntry(entry)} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function JournalForm({ form, setForm, onSave, onCancel }) {
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+  return (
+    <div style={styles.formCard}>
+      <h3 style={styles.formTitle}>新しい実践記録</h3>
+      <div style={styles.formGrid}>
+        <div style={styles.formGroup}>
+          <label style={styles.label}>日付</label>
+          <input style={styles.input} type="date" value={form.date} onChange={set("date")} />
+        </div>
+        <div style={styles.formGroup}>
+          <label style={styles.label}>タグ（カンマ区切り）</label>
+          <input style={styles.input} placeholder="例: ワークショップ, 傾聴, 対話" value={form.tags} onChange={set("tags")} />
+        </div>
+      </div>
+      <div style={styles.formGroup}>
+        <label style={styles.label}>実践の文脈・状況</label>
+        <textarea style={styles.textarea} rows={2} placeholder="どんな場面で、どんな役割で実践したか" value={form.context} onChange={set("context")} />
+      </div>
+      <div style={styles.formGroup}>
+        <label style={{ ...styles.label, color: "#DDA0DD" }}>🔍 実践の中で生まれた問い</label>
+        <textarea style={{ ...styles.textarea, borderColor: "#DDA0DD44" }} rows={3} placeholder="「なぜこの場面でこうなったのか？」「次はどうすればよいか？」などの問い" value={form.question} onChange={set("question")} />
+      </div>
+      <div style={styles.formGroup}>
+        <label style={{ ...styles.label, color: "#7FFFD4" }}>✦ 気づき・学び</label>
+        <textarea style={{ ...styles.textarea, borderColor: "#7FFFD444" }} rows={3} placeholder="実践を通じて気づいたこと、発見したこと" value={form.insight} onChange={set("insight")} />
+      </div>
+      <div style={styles.formGroup}>
+        <label style={{ ...styles.label, color: "#87CEEB" }}>→ 次のアクション</label>
+        <textarea style={{ ...styles.textarea, borderColor: "#87CEEB44" }} rows={2} placeholder="次の実践に向けて試してみたいこと" value={form.next} onChange={set("next")} />
+      </div>
+      <div style={styles.formBtns}>
+        <button style={styles.primaryBtn} onClick={onSave}>保存する</button>
+        <button style={styles.secondaryBtn} onClick={onCancel}>キャンセル</button>
+      </div>
+    </div>
+  );
+}
+
+function EntryCard({ entry, onClick }) {
+  return (
+    <div style={styles.entryCard} onClick={onClick}>
+      <div style={styles.entryCardTop}>
+        <span style={styles.entryDate}>{entry.date}</span>
+        <div style={styles.tagRow}>{(entry.tags || []).map(t => <span key={t} style={styles.tag}>{t}</span>)}</div>
+      </div>
+      <div style={styles.entryQuestion}>{entry.question || "（問いなし）"}</div>
+      {entry.insight && <div style={styles.entryInsight}>✦ {entry.insight.slice(0, 80)}{entry.insight.length > 80 ? "…" : ""}</div>}
+    </div>
+  );
+}
+
+function EntryDetail({ entry, onClose, onDelete }) {
+  return (
+    <div style={styles.detailPage}>
+      <div style={styles.detailTop}>
+        <button style={styles.backBtn} onClick={onClose}>← 一覧に戻る</button>
+        <button style={styles.deleteBtn} onClick={() => onDelete(entry.id)}>削除</button>
+      </div>
+      <div style={styles.detailDate}>{entry.date}</div>
+      <div style={styles.tagRow}>{(entry.tags || []).map(t => <span key={t} style={styles.tag}>{t}</span>)}</div>
+      {entry.context && <Section color="#aaa" title="実践の文脈" content={entry.context} />}
+      <Section color="#DDA0DD" title="実践の中で生まれた問い" content={entry.question} icon="🔍" />
+      {entry.insight && <Section color="#7FFFD4" title="気づき・学び" content={entry.insight} icon="✦" />}
+      {entry.next && <Section color="#87CEEB" title="次のアクション" content={entry.next} icon="→" />}
+    </div>
+  );
+}
+
+function Section({ color, title, content, icon }) {
+  return (
+    <div style={{ ...styles.detailSection, borderLeft: `3px solid ${color}44` }}>
+      <div style={{ ...styles.detailSectionTitle, color }}>{icon && icon + " "}{title}</div>
+      <div style={styles.detailSectionContent}>{content}</div>
+    </div>
+  );
+}
+
+// ===================== STATS PAGE =====================
+function StatsPage({ setPage }) {
+  const progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  const journal = JSON.parse(localStorage.getItem(JOURNAL_KEY) || "[]");
+  const total = QUIZ_BANK.length;
+  const answered = Object.keys(progress).length;
+  const correct = Object.values(progress).filter(p => p.correct).length;
+  const mistakes = Object.values(progress).filter(p => !p.correct).length;
+
+  const catStats = CATEGORIES.map(cat => {
+    const qs = QUIZ_BANK.filter(q => q.category === cat);
+    const done = qs.filter(q => progress[q.id]).length;
+    const ok = qs.filter(q => progress[q.id]?.correct).length;
+    return { cat, total: qs.length, done, ok, pct: done ? Math.round(ok / done * 100) : 0 };
+  });
+
+  return (
+    <div style={styles.statsPage}>
+      <h2 style={styles.pageTitle}>学習状況</h2>
+      <div style={styles.statsGrid}>
+        <BigStat label="総問題数" value={total} color="#aaa" />
+        <BigStat label="学習済み" value={answered} color="#87CEEB" />
+        <BigStat label="正解数" value={correct} color="#7FFFD4" />
+        <BigStat label="要復習" value={mistakes} color="#FFB347" />
+        <BigStat label="実践記録" value={journal.length} color="#DDA0DD" />
+        <BigStat label="正解率" value={answered ? `${Math.round(correct / answered * 100)}%` : "—"} color="#FFD700" />
+      </div>
+
+      <h3 style={styles.sectionTitle}>カテゴリ別理解度</h3>
+      <div style={styles.catStatsGrid}>
+        {catStats.map(s => (
+          <div key={s.cat} style={styles.catStatCard}>
+            <div style={styles.catStatName}>{s.cat}</div>
+            <div style={styles.catStatNums}>{s.ok}/{s.done}問正解</div>
+            <div style={styles.progressTrack}>
+              <div style={{ ...styles.progressFill, width: `${s.done ? s.pct : 0}%`, background: s.pct >= 80 ? "#7FFFD4" : s.pct >= 50 ? "#87CEEB" : "#FFB347" }} />
+            </div>
+            <div style={styles.catStatPct}>{s.done ? s.pct + "%" : "未着手"}</div>
+          </div>
+        ))}
+      </div>
+
+      <h3 style={styles.sectionTitle}>間違えた問題</h3>
+      {QUIZ_BANK.filter(q => progress[q.id] && !progress[q.id].correct).length === 0 ? (
+        <div style={styles.allClearMsg}>間違えた問題はありません 🎉</div>
+      ) : (
+        <div style={styles.mistakeList}>
+          {QUIZ_BANK.filter(q => progress[q.id] && !progress[q.id].correct).map(q => (
+            <div key={q.id} style={styles.mistakeItem}>
+              <div style={styles.mistakeMeta}>
+                <span style={styles.quizCategory}>{q.category}</span>
+                <span style={styles.quizLevel}>{LEVEL_LABELS[q.level]}</span>
+              </div>
+              <div style={styles.mistakeQ}>{q.question}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div style={styles.resetRow}>
+        <button style={styles.dangerBtn} onClick={() => {
+          if (confirm("全ての学習データをリセットしますか？")) {
+            localStorage.removeItem(STORAGE_KEY);
+            alert("リセットしました");
+            window.location.reload();
+          }
+        }}>学習データをリセット</button>
+      </div>
+    </div>
+  );
+}
+
+function BigStat({ label, value, color }) {
+  return (
+    <div style={styles.bigStatCard}>
+      <div style={{ ...styles.bigStatValue, color }}>{value}</div>
+      <div style={styles.bigStatLabel}>{label}</div>
+    </div>
+  );
+}
+
+// ===================== STYLES =====================
+const styles = {
+  root: { minHeight: "100vh", background: "#0A0E1A", color: "#E8EAF0", fontFamily: "'Georgia', 'Hiragino Mincho ProN', 'Yu Mincho', serif", position: "relative", overflowX: "hidden" },
+  bgGrid: { position: "fixed", inset: 0, backgroundImage: "linear-gradient(rgba(127,255,212,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(127,255,212,0.03) 1px, transparent 1px)", backgroundSize: "48px 48px", pointerEvents: "none", zIndex: 0 },
+  header: { position: "sticky", top: 0, zIndex: 100, background: "rgba(10,14,26,0.92)", borderBottom: "1px solid rgba(127,255,212,0.12)", backdropFilter: "blur(12px)" },
+  headerInner: { maxWidth: 1100, margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 64 },
+  logo: { display: "flex", alignItems: "center", gap: 12 },
+  logoIcon: { fontSize: 28, color: "#7FFFD4" },
+  logoTitle: { fontSize: 20, fontWeight: "bold", letterSpacing: "0.12em", color: "#7FFFD4" },
+  logoSub: { fontSize: 10, color: "#7FFFD466", letterSpacing: "0.08em", fontFamily: "monospace" },
+  nav: { display: "flex", gap: 4 },
+  navBtn: { display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 6, background: "transparent", border: "1px solid transparent", color: "#7FFFD488", cursor: "pointer", fontSize: 14, letterSpacing: "0.04em", transition: "all 0.2s" },
+  navBtnActive: { background: "rgba(127,255,212,0.08)", border: "1px solid rgba(127,255,212,0.3)", color: "#7FFFD4" },
+  main: { maxWidth: 1100, margin: "0 auto", padding: "40px 24px 80px", position: "relative", zIndex: 1 },
+  homePage: {},
+  heroSection: { textAlign: "center", padding: "60px 0 40px" },
+  heroBadge: { display: "inline-block", fontSize: 11, letterSpacing: "0.2em", color: "#7FFFD4", border: "1px solid #7FFFD444", padding: "4px 16px", borderRadius: 20, marginBottom: 20, fontFamily: "monospace" },
+  heroTitle: { fontSize: 42, fontWeight: "normal", lineHeight: 1.4, margin: "0 0 16px", letterSpacing: "0.04em" },
+  heroAccent: { color: "#7FFFD4", borderBottom: "2px solid #7FFFD466" },
+  heroDesc: { color: "#7FFFD488", fontSize: 16, lineHeight: 1.8, margin: 0 },
+  statsBar: { display: "flex", justifyContent: "center", gap: 32, padding: "20px 0 40px", borderBottom: "1px solid rgba(127,255,212,0.1)", marginBottom: 40 },
+  statPill: { textAlign: "center" },
+  statValue: { fontSize: 28, fontWeight: "bold", fontFamily: "monospace" },
+  statLabel: { fontSize: 11, color: "#7FFFD466", letterSpacing: "0.1em", marginTop: 4 },
+  cardGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16, marginBottom: 48 },
+  modeCard: { background: "rgba(255,255,255,0.02)", border: "1px solid rgba(127,255,212,0.12)", borderRadius: 12, padding: "28px 24px", textAlign: "left", cursor: "pointer", transition: "all 0.25s", display: "flex", flexDirection: "column", gap: 8 },
+  modeCardDisabled: { opacity: 0.4, cursor: "not-allowed" },
+  modeIcon: { fontSize: 32, marginBottom: 4 },
+  modeTitle: { fontSize: 18, fontWeight: "bold", color: "#E8EAF0" },
+  modeDesc: { fontSize: 13, color: "#7FFFD466", lineHeight: 1.6, flexGrow: 1 },
+  modeBadge: { alignSelf: "flex-start", fontSize: 11, padding: "3px 10px", borderRadius: 12, fontFamily: "monospace", letterSpacing: "0.08em", marginTop: 8 },
+  categorySection: { marginTop: 8 },
+  sectionTitle: { fontSize: 14, color: "#7FFFD466", letterSpacing: "0.12em", marginBottom: 16, fontFamily: "monospace" },
+  categoryList: { display: "flex", flexDirection: "column", gap: 12 },
+  categoryItem: {},
+  categoryInfo: { display: "flex", justifyContent: "space-between", marginBottom: 6 },
+  categoryName: { fontSize: 14 },
+  categoryCount: { fontSize: 12, color: "#7FFFD4", fontFamily: "monospace" },
+  progressTrack: { height: 3, background: "rgba(127,255,212,0.1)", borderRadius: 2 },
+  progressFill: { height: "100%", background: "#7FFFD4", borderRadius: 2, transition: "width 0.6s ease" },
+  quizPage: { maxWidth: 720, margin: "0 auto" },
+  filterRow: { display: "flex", gap: 12, alignItems: "center", marginBottom: 20, flexWrap: "wrap" },
+  select: { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(127,255,212,0.2)", borderRadius: 8, padding: "8px 14px", color: "#E8EAF0", fontSize: 13, cursor: "pointer" },
+  sessionStat: { marginLeft: "auto", fontSize: 13, color: "#7FFFD4", fontFamily: "monospace" },
+  quizProgress: { display: "flex", alignItems: "center", gap: 12, marginBottom: 24 },
+  quizProgressInner: { flex: 1, height: 4, background: "rgba(127,255,212,0.1)", borderRadius: 2 },
+  quizProgressFill: { height: "100%", background: "linear-gradient(90deg, #7FFFD4, #87CEEB)", borderRadius: 2, transition: "width 0.4s ease" },
+  quizProgressLabel: { fontSize: 12, color: "#7FFFD466", fontFamily: "monospace", whiteSpace: "nowrap" },
+  quizCard: { background: "rgba(255,255,255,0.02)", border: "1px solid rgba(127,255,212,0.12)", borderRadius: 16, padding: "32px" },
+  quizMeta: { display: "flex", gap: 8, marginBottom: 20, alignItems: "center" },
+  quizCategory: { fontSize: 11, fontFamily: "monospace", letterSpacing: "0.1em", color: "#7FFFD4", border: "1px solid #7FFFD433", padding: "3px 10px", borderRadius: 12 },
+  quizLevel: { fontSize: 11, fontFamily: "monospace", color: "#87CEEB88", padding: "3px 8px", border: "1px solid #87CEEB22", borderRadius: 12 },
+  reviewBadge: { fontSize: 11, fontFamily: "monospace", color: "#FFB347", border: "1px solid #FFB34744", padding: "3px 10px", borderRadius: 12 },
+  quizQuestion: { fontSize: 18, lineHeight: 1.8, marginBottom: 28, color: "#E8EAF0", letterSpacing: "0.02em" },
+  choiceList: { display: "flex", flexDirection: "column", gap: 10 },
+  choice: { display: "flex", alignItems: "flex-start", gap: 14, padding: "14px 18px", borderRadius: 10, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(127,255,212,0.1)", cursor: "pointer", textAlign: "left", fontSize: 15, color: "#C0C4D0", transition: "all 0.2s" },
+  choiceCorrect: { background: "rgba(127,255,212,0.12)", border: "1px solid #7FFFD4", color: "#7FFFD4" },
+  choiceWrong: { background: "rgba(255,107,107,0.08)", border: "1px solid #FF6B6B", color: "#FF6B6B" },
+  choiceDim: { opacity: 0.4, cursor: "default" },
+  choiceAlpha: { width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", background: "rgba(127,255,212,0.1)", fontSize: 12, fontFamily: "monospace", flexShrink: 0 },
+  resultBox: { marginTop: 24, padding: "20px 24px", borderRadius: 12, border: "1px solid" },
+  resultLabel: { fontSize: 18, fontWeight: "bold", marginBottom: 12 },
+  resultExplain: { fontSize: 14, color: "#B0B4C0", lineHeight: 1.9 },
+  nextBtn: { marginTop: 16, padding: "10px 24px", background: "rgba(127,255,212,0.1)", border: "1px solid #7FFFD444", borderRadius: 8, color: "#7FFFD4", fontSize: 14, cursor: "pointer", letterSpacing: "0.05em" },
+  finishedPage: { textAlign: "center", maxWidth: 480, margin: "60px auto", padding: 48, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(127,255,212,0.15)", borderRadius: 20 },
+  finishedIcon: { fontSize: 64, color: "#7FFFD4", marginBottom: 16 },
+  finishedTitle: { fontSize: 22, marginBottom: 12, letterSpacing: "0.08em" },
+  finishedScore: { fontSize: 64, fontFamily: "monospace", color: "#7FFFD4", fontWeight: "bold" },
+  finishedSub: { color: "#7FFFD466", fontFamily: "monospace", marginBottom: 16 },
+  finishedMsg: { fontSize: 15, color: "#9098B0", lineHeight: 1.8, marginBottom: 28 },
+  finishedBtns: { display: "flex", gap: 12, justifyContent: "center" },
+  journalPage: {},
+  journalHeader: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 },
+  pageTitle: { fontSize: 26, fontWeight: "normal", marginBottom: 6, letterSpacing: "0.06em" },
+  pageDesc: { fontSize: 13, color: "#7FFFD466" },
+  searchInput: { width: "100%", padding: "10px 16px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(127,255,212,0.15)", borderRadius: 8, color: "#E8EAF0", fontSize: 14, marginBottom: 20, boxSizing: "border-box" },
+  formCard: { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(127,255,212,0.2)", borderRadius: 16, padding: "28px", marginBottom: 24 },
+  formTitle: { fontSize: 18, marginBottom: 20, color: "#7FFFD4", fontWeight: "normal" },
+  formGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 },
+  formGroup: { marginBottom: 16 },
+  label: { display: "block", fontSize: 12, color: "#7FFFD466", marginBottom: 6, letterSpacing: "0.08em" },
+  input: { width: "100%", padding: "10px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(127,255,212,0.15)", borderRadius: 8, color: "#E8EAF0", fontSize: 14, boxSizing: "border-box" },
+  textarea: { width: "100%", padding: "10px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(127,255,212,0.15)", borderRadius: 8, color: "#E8EAF0", fontSize: 14, resize: "vertical", boxSizing: "border-box", fontFamily: "inherit", lineHeight: 1.7 },
+  formBtns: { display: "flex", gap: 12, marginTop: 8 },
+  entryList: { display: "flex", flexDirection: "column", gap: 12 },
+  entryCard: { background: "rgba(255,255,255,0.02)", border: "1px solid rgba(127,255,212,0.1)", borderRadius: 12, padding: "20px 24px", cursor: "pointer", transition: "all 0.2s" },
+  entryCardTop: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
+  entryDate: { fontSize: 12, color: "#7FFFD466", fontFamily: "monospace" },
+  tagRow: { display: "flex", gap: 6, flexWrap: "wrap" },
+  tag: { fontSize: 11, padding: "2px 8px", background: "rgba(221,160,221,0.1)", border: "1px solid rgba(221,160,221,0.3)", borderRadius: 10, color: "#DDA0DD" },
+  entryQuestion: { fontSize: 15, lineHeight: 1.7, marginBottom: 8 },
+  entryInsight: { fontSize: 13, color: "#7FFFD466", lineHeight: 1.6 },
+  detailPage: { maxWidth: 720, margin: "0 auto" },
+  detailTop: { display: "flex", justifyContent: "space-between", marginBottom: 24 },
+  backBtn: { background: "none", border: "1px solid rgba(127,255,212,0.2)", borderRadius: 8, color: "#7FFFD4", padding: "8px 16px", fontSize: 13, cursor: "pointer" },
+  deleteBtn: { background: "none", border: "1px solid rgba(255,107,107,0.2)", borderRadius: 8, color: "#FF6B6B", padding: "8px 16px", fontSize: 13, cursor: "pointer" },
+  detailDate: { fontSize: 13, color: "#7FFFD466", fontFamily: "monospace", marginBottom: 12 },
+  detailSection: { padding: "20px 24px", marginBottom: 16, background: "rgba(255,255,255,0.02)", borderRadius: 10 },
+  detailSectionTitle: { fontSize: 12, letterSpacing: "0.1em", marginBottom: 12 },
+  detailSectionContent: { fontSize: 15, lineHeight: 1.9, color: "#C0C4D0" },
+  statsPage: {},
+  statsGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 12, marginBottom: 40 },
+  bigStatCard: { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(127,255,212,0.1)", borderRadius: 12, padding: "20px", textAlign: "center" },
+  bigStatValue: { fontSize: 36, fontFamily: "monospace", fontWeight: "bold" },
+  bigStatLabel: { fontSize: 12, color: "#7FFFD466", marginTop: 6, letterSpacing: "0.08em" },
+  catStatsGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12, marginBottom: 40 },
+  catStatCard: { background: "rgba(255,255,255,0.02)", border: "1px solid rgba(127,255,212,0.1)", borderRadius: 10, padding: "18px 20px" },
+  catStatName: { fontSize: 14, marginBottom: 6 },
+  catStatNums: { fontSize: 12, color: "#7FFFD4", fontFamily: "monospace", marginBottom: 8 },
+  catStatPct: { fontSize: 12, color: "#7FFFD466", fontFamily: "monospace", marginTop: 6 },
+  mistakeList: { display: "flex", flexDirection: "column", gap: 8, marginBottom: 32 },
+  mistakeItem: { background: "rgba(255,107,107,0.04)", border: "1px solid rgba(255,107,107,0.15)", borderRadius: 10, padding: "14px 18px" },
+  mistakeMeta: { display: "flex", gap: 8, marginBottom: 8 },
+  mistakeQ: { fontSize: 14, color: "#B0B4C0", lineHeight: 1.6 },
+  allClearMsg: { color: "#7FFFD4", fontSize: 16, padding: "20px 0", marginBottom: 32 },
+  resetRow: { display: "flex", justifyContent: "flex-end" },
+  dangerBtn: { background: "rgba(255,107,107,0.08)", border: "1px solid rgba(255,107,107,0.3)", borderRadius: 8, color: "#FF6B6B", padding: "10px 20px", fontSize: 13, cursor: "pointer" },
+  primaryBtn: { background: "rgba(127,255,212,0.12)", border: "1px solid rgba(127,255,212,0.4)", borderRadius: 8, color: "#7FFFD4", padding: "10px 22px", fontSize: 14, cursor: "pointer", letterSpacing: "0.04em" },
+  secondaryBtn: { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, color: "#9098B0", padding: "10px 22px", fontSize: 14, cursor: "pointer" },
+  emptyState: { textAlign: "center", padding: "80px 20px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 },
+  emptyIcon: { fontSize: 48, color: "#7FFFD433" },
+  emptyTitle: { fontSize: 18, color: "#7FFFD466" },
+  emptyDesc: { fontSize: 14, color: "#7FFFD433" },
+};
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
